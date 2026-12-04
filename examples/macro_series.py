@@ -19,8 +19,8 @@ for s in page["series"]:
 print(client.series("US10Y", order="desc", limit=3))
 print(client.series("US.core_inflation_rate", start="2026-01-01"))
 
-# Every row of a window as JSON, and the whole series as a CSV file.
-rows = client.macro_series("observation", "US.core_inflation_rate", "2020-01-01", "2026-10-01")["rows"]
-print(len(rows), "rows since 2020")
-path = client.macro_export("observation", "US.core_inflation_rate", "1957-02-01", "2026-07-01", format="csv")
+# Read the dates available on this key and download the same observations.
+series = client.macro_series("observation", "US.core_inflation_rate")
+print(len(series["rows"]), "rows from", series["from"], "to", series["to"])
+path = client.macro_export("observation", "US.core_inflation_rate", series["from"], series["to"], format="csv")
 print("saved", path)

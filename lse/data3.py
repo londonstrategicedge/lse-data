@@ -34,7 +34,7 @@ TIMEFRAMES = ("tick", "1s", "5s", "15s", "30s", "1m", "3m", "5m", "15m", "30m",
 DATA_KINDS = ("candles", "trades", "quotes", "orders", "book", "greeks")
 MACRO_KINDS = ("observation", "yield", "release")
 _RETRY_STATUSES = frozenset((429, 500, 502, 503, 504))
-_USER_AGENT = "lse-data/3.0.1 (+https://londonstrategicedge.com)"
+_USER_AGENT = "lse-data/3.0.3 (+https://londonstrategicedge.com)"
 # Row reads (candles(), the reference readers) hold one export in memory.
 # Anything larger belongs in history() or export(), which write a file.
 _ROWS_MAX_BYTES = 256 << 20

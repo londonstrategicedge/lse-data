@@ -14,7 +14,7 @@ import os
 import sys
 from pathlib import Path
 
-from lse import LSE, __version__
+from lse import LSE, LSEError, __version__
 
 
 # API key is stored in ~/.lse/config.json so users don't have to paste it
@@ -96,10 +96,33 @@ def cmd_datasets(args):
     from .tui import fnum, REF_NAMES
     client = LSE(api_key=require_key())
     markets = client.catalogue().get("exchanges") or []
+    try:
+        overview = client.overview()
+    except LSEError:
+        overview = {}
+    tick_counts = {entry["market"]: entry["ticks"] for entry in overview.get("markets", [])
+                   if entry.get("ticks") is not None}
+
+    def row_count(market):
+        rows = market.get("rows")
+        return rows if rows is not None else tick_counts.get(market["exchange"])
+
+    def first_year(market):
+        first = market.get("first")
+        if first is None:
+            try:
+                tables = client.tables(market["exchange"])
+            except LSEError:
+                return ""
+            first = min((str(table["first"]) for table in tables if table.get("first")), default="")
+        return str(first)[:4]
+
     print(f"{'MARKET':<24}{'SYMBOLS':>12}{'ROWS':>10}   SINCE")
-    for m in sorted(markets, key=lambda x: -int(x.get("rows") or 0)):
-        first = str(m.get("first") or "")[:4]
-        print(f"{m.get('name') or m.get('exchange'):<24}{int(m.get('symbols') or 0):>12,}{fnum(m.get('rows')):>10}   {first}")
+    for market in sorted(markets, key=lambda m: row_count(m) or 0, reverse=True):
+        count = row_count(market)
+        rows = fnum(count) if count is not None else "-"
+        name = market.get("name") or market["exchange"]
+        print(f"{name:<24}{int(market.get('symbols') or 0):>12,}{rows:>10}   {first_year(market)}")
     try:
         refs = client.reference()
     except Exception:

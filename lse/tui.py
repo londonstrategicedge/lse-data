@@ -10,7 +10,11 @@ dependency (Windows needs `pip install windows-curses`).
 Keys: arrows move, Enter opens, / searches, t cycles timeframe, q goes back.
 """
 
-import curses
+try:
+    import curses
+except ImportError:  # The plain datasets command also uses this module on Windows.
+    curses = None
+
 from datetime import date, timedelta
 
 from .data3 import TIMEFRAMES
@@ -288,6 +292,8 @@ class Browser:
 
 
 def browse(client):
+    if curses is None:
+        raise RuntimeError("The browser needs curses. On Windows: pip install windows-curses")
     import os
     # Assemble arrow-key escape sequences fast instead of the 1s default.
     os.environ.setdefault("ESCDELAY", "25")

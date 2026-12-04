@@ -1,5 +1,10 @@
 # Changelog
 
+## LSE Data 3.0.3
+
+- `lse datasets` shows the market counts from the overview and the first year of stored data when the catalogue omits them.
+- The API guide describes the history available to each plan. The inflation example downloads the dates available to the caller.
+
 ## LSE Data 3.0.2
 
 Fixed

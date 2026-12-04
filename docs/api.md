@@ -17,11 +17,11 @@ withheld (below).
 Past it the server answers `429 calls-exhausted` with a `Retry-After` header and `retry_after` in the body, both in
 seconds. `GET /v3/usage` shows the figure as `calls_per_minute`.
 
-**What any key may read, and what needs a plan.** The included markets are the nine of the free plan: `us_stocks`,
-`uk_stocks`, `ca_stocks`, `forex`, `crypto`, `futures`, `indices`, `commodities` and `us_options`. The paid markets,
+**What any key may read, and what needs a plan.** The Global Markets Free plan includes `us_stocks`,
+`uk_stocks`, `ca_stocks`, `eu_stocks`, `forex`, `crypto`, `futures`, `indices`, `commodities` and `us_options`. The paid markets,
 CME Globex (`cme`) and Nasdaq TotalView (`nasdaq`), are sold whole from their Lite tier. The catalogue (`/v3/markets`,
 `/v3/pairs`, `/v3/catalogue`, `/v3/factors`, `/v3/tables`, `/v3/overview`, `/v3/photo`, the macro and reference lists)
-answers any key, and so do previews and estimates of the included markets' candles and Greeks, for any dates. A paid
+answers any key. Previews of the included markets follow the key's history limits. A paid
 market's figures answer every key too: counts, dates and sizes, never a row. They are each pair's `tick_count`,
 `tick_first` and `tick_last`, each market's `ticks` and `stored_rows` in `/v3/overview` and an instrument's history
 there, `/v3/tables`, the largest list, and `/v3/estimate`. For a key without the plan, the estimate answers the
@@ -43,8 +43,9 @@ meet. A paid market's rows, its candles included, need the plan. Everything else
    key's tier, else `403 level-required` naming the cheapest tier that sells it.
 5. **The dates must be within the plan's history.** Each tier includes a fixed depth of history per level, counted back
    from today at 00:00 UTC. A request whose `from` is earlier is refused whole with `403 history-limit`: `plan`,
-   `level`, `earliest`, `requested_from` and a message naming the next tier that reaches further. The included markets
-   have no window.
+   `level`, `earliest`, `requested_from` and a message naming the next tier that reaches further. Global Markets Free includes ten years.
+   On the included markets Standard and Standard+ cover the full candle archive and twenty years of ticks.
+   Ultimate also covers the full tick archive. Exchange subscriptions have their own limits.
 
 **Dates and times.** `from` and `to` are either two dates or two UTC timestamps, never one of each (`400 date-mixed`).
 A date is `YYYY-MM-DD`, both ends included, and selects exchange trading days. A timestamp is
@@ -100,7 +101,7 @@ so does one the server could not measure within 10 seconds. Past the rows a day 
 for a refused export. Ask for a long history in pieces: `/v3/estimate` says how many rows a selection holds.
 
 ```text
-GET /v3/export?market=us_stocks&symbol=AAPL&timeframe=1m&from=2003-01-01&to=2026-10-24&format=csv
+GET /v3/export?market=us_stocks&symbol=AAPL&timeframe=1m&from=2003-01-01&to=2026-10-24&format=csv   (Global Markets Standard)
 413  {"code": "export-too-wide", "message": "This export would read 4,132,206 rows; your plan allows at most 2,500,000 rows an export. Choose shorter dates."}
 
 429  {"code": "rows-exhausted", "message": "Your plan allows 12,500,000 rows a day; 11,900,000 are used and this export would read 6,743. It resets at 00:00 UTC, in 5 h 12 min.", "retry_after": 18720}
@@ -132,18 +133,22 @@ GET /v3/health
 
 What this key may do and has used. No parameters. Answers `key` (the key's name as it was typed on the Data page),
 `plan`, `product`, `markets` (the enabled markets the key opens), `rate_mbit`, `connections` (downloads at once),
-`open` (downloads running now), `bytes_since_start`, `calls_per_minute`, `levels` and `history` per paid market (`l1`,
-`l2`, `l3` months, -1 the whole archive, and the tier's label), `rows` (`per_export`; `per_day`, -1 for a paid plan;
+`open` (downloads running now), `bytes_since_start`, `calls_per_minute`, `levels` and `history` per market
+(`l1`, `l2`, `l3` in months, -1 for the full archive). A separate tick limit appears as `tick` with the next tier
+in `tick_next`. A key with a limit on economic and dated reference data also has `data_history`, with the first
+available date, the window in months, the plan and the next tier. Usage includes `rows` (`per_export`; `per_day`, -1 for a paid plan;
 `used_today`; `day`; `resets_in_seconds`), `weekly` (`allowance_bytes`, -1 for a paid plan; `used_bytes`; `week` as
 `2026-W46`) and `withheld` (null, or the sentence that explains why every download is refused).
 
 ```text
 GET /v3/usage                                                   (a free key)
 {"key": "Default", "plan": "free", "product": "global",
- "markets": ["us_stocks", "uk_stocks", "ca_stocks", "forex", "crypto", "futures", "indices", "commodities", "us_options"],
- "rate_mbit": 50.0, "connections": 1, "open": 0, "bytes_since_start": 29818, "calls_per_minute": 60, "levels": {}, "history": {},
- "rows": {"day": "2026-11-11", "per_day": 12500000, "per_export": 2500000, "resets_in_seconds": 61553, "used_today": 996029},
- "weekly": {"allowance_bytes": 13421772800, "used_bytes": 14457484, "week": "2026-W46"}, "withheld": null}
+ "markets": ["us_stocks", "uk_stocks", "ca_stocks", "forex", "crypto", "futures", "indices", "commodities", "eu_stocks", "us_options"],
+ "rate_mbit": 50.0, "connections": 1, "calls_per_minute": 60, "levels": {},
+ "history": {"us_stocks": {"l1": 120, "l2": -1, "l3": -1, "plan": "Global Markets Free"}, ...},
+ "data_history": {"first": "2016-12-04", "months": 120, "next": "Global Markets Standard", "plan": "Global Markets Free"},
+ "rows": {"day": "2026-12-04", "per_day": 12500000, "per_export": 2500000, ...},
+ "weekly": {"allowance_bytes": 13421772800, ...}, "withheld": null}
 ```
 
 A key of a paid tier reads `"rate_mbit": 250.0`, `"rows": {"per_day": -1, "per_export": 2500000, ...}` and
@@ -348,7 +353,7 @@ Prints of the OPRA tape with their premium (price × size × 100), newest first,
 `size`, `premium`, `venue` and the Greeks of its minute where that day's figures are computed. With `underlying`, the
 contract filters of the chain apply; without it the call sweeps the whole tape and takes `min_premium`, `from`, `to`,
 `order` and `limit` only, over at most seven days. `from` and `to` are dates or UTC timestamps, `to` excluded, a date
-as `to` meaning that whole day; the default window is today. `order` is `desc` (default) or `asc`; `limit` 1 to 5000.
+as `to` meaning that whole day; the default window is today. Options flow observes the plan’s L1 history window. `order` is `desc` (default) or `asc`; `limit` 1 to 5000.
 
 ```text
 GET /v3/options/flow?underlying=AAPL&min_premium=100000&from=2026-10-22&to=2026-10-22&limit=2
@@ -381,8 +386,9 @@ GET /v3/macro?kind=observation&country=US&q=core%20inflation&limit=20
 
 #### GET /v3/macro/preview, /v3/macro/estimate, /v3/macro/series, /v3/macro/export, /v3/macro/values
 
-All take `kind` (`observation` when not given) and `code`; `from` and `to` as `YYYY-MM-DD`, both included, the series'
-first and last day when not given. The columns are `day, value` for an observation, `day, close` for a yield,
+All take `kind` (default `observation`) and `code`. Dates are inclusive and use `YYYY-MM-DD`.
+Omitting dates returns the available range for the key. The earliest date on Global Markets Free is ten years ago.
+A request that starts before that date, or ends before it with no start date, gets `403 history-limit`. The columns are `day, value` for an observation, `day, close` for a yield,
 `released_at, actual, previous, consensus, forecast` for a release (UTC; a scheduled event keeps a null `actual`).
 
 - **preview**: the last ten rows, in time order: `kind`, `code`, `columns`, `rows[]`, `from`, `to`.
@@ -392,10 +398,10 @@ first and last day when not given. The columns are `day, value` for an observati
 - **export**: the file, with `format` and `prepare`, by the file rules above. `/v3/macro/values` is a second name for it.
 
 ```text
-GET /v3/macro/estimate?kind=observation&code=US.core_inflation_rate&format=csv
+GET /v3/macro/estimate?kind=observation&code=US.core_inflation_rate&format=csv   (Global Markets Standard)
 {"rows": 835, "estimated_bytes": 493056, "mode": "stream", "filename": "US.core_inflation_rate_macro_observation_1957-02-01_2026-09-01.csv"}
 
-GET /v3/macro/preview?kind=observation&code=US.core_inflation_rate
+GET /v3/macro/preview?kind=observation&code=US.core_inflation_rate   (Global Markets Standard)
 {"kind": "observation", "code": "US.core_inflation_rate", "columns": ["day", "value"], "from": "1957-02-01", "to": "2026-09-01",
  "rows": [{"day": "2025-12-01", "value": 2.6}, ..., {"day": "2026-09-01", "value": 2.6}]}
 ```
@@ -406,7 +412,7 @@ One to six observation series on their own dates, as `level`, `yoy` or `mom` cha
 `to` (both required, `YYYY-MM-DD`), as `csv` (default) or `parquet`; `codes` is comma-separated and distinct. The file
 has `date` and one column per series, named after the code with every character other than letters, digits and `_`
 replaced by `_`. Year-on-year and month-on-month compare with the latest observation on or before 360 or 28 days
-earlier; a missing or zero base leaves the cell blank.
+earlier; a missing or zero base leaves the cell blank. The requested dates must fall within the key’s history window.
 
 ### Reference
 
@@ -424,8 +430,9 @@ with `limit` (0 to 1000, 100 when not given) and `offset`: `total`, `count`, `se
 #### GET /v3/reference/preview, /v3/reference/estimate, /v3/reference/export
 
 `dataset` is required; `symbol` selects one series (omit it for the whole collection), `country` and `q` filter, `from`
-and `to` (`YYYY-MM-DD`, included) bound the collection's time column; omitting them selects the whole archive,
-including rows with no date. The preview answers `dataset`, `symbol`, `columns` and the last ten `rows[]` in time
+and `to` (`YYYY-MM-DD`, included) bound the collection's time column. Omitting dates selects the available history
+for the key. Global Markets Free includes the most recent ten years of dated collections. A request starting earlier,
+or ending earlier with no start date, gets `403 history-limit`. Company profiles and fundamentals are current snapshots. The preview answers `dataset`, `symbol`, `columns` and the last ten `rows[]` in time
 order; the estimate `rows`, `estimated_bytes` (an upper bound; the file is usually much smaller), `mode`, `filename`;
 the export every column as `csv` or
 `parquet` (`format`), with `prepare`.
@@ -465,8 +472,8 @@ ten bid and ten ask levels of price, size and orders. Greeks are one row per tra
 #### GET /v3/preview
 
 The last ten rows of a selection, or the rows of a short window. Without `from` and `to` the server finds the newest
-ten buckets itself. The included markets' candles and Greeks answer any key for any dates; a paid market's candles and all
-other data follow the plan checks, and so does an estimate. Answers
+ten buckets itself. The plan's history window applies to previews of the included markets, including candles and
+Greeks. An earlier request gets `403 history-limit`. Paid market previews also require the appropriate subscription. Answers
 `market`, `symbol`, `timeframe`, `data`, `adjusted`, `columns[]`, `rows[]` in time order, `availability`, and
 `message` when there are no rows.
 

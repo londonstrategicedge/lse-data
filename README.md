@@ -36,7 +36,7 @@ path = client.export("us_stocks", "AAPL", "5m", "2026-10-08", "2026-10-14", form
 
 Markets: US, UK and Canadian stocks, forex, crypto, futures, indices, commodities, US options, CME Globex and Nasdaq TotalView, plus macro series, bond yields and 18 reference collections. [docs/api.md](https://github.com/londonstrategicedge/lse-data/blob/main/docs/api.md) lists every call.
 
-One key for streaming and downloads. `client.usage()` shows the plan and its limits.
+One key works for streaming and downloads. Global Markets Free includes ten years of market, economic and dated reference data. `client.usage()["data_history"]["first"]` gives the earliest date on a Free key. Earlier dates raise `LSEError` with code `history-limit`.
 
 ## Download history
 
@@ -92,7 +92,7 @@ path = client.export("us_stocks", "AAPL", "1m", "2021-10-21", "2026-10-21", form
 path = client.export("us_stocks", "AAPL", "tick", "2026-10-21", "2026-10-21", format="csv")        # the trade slice
 path = client.export("nasdaq", "NVDA", "tick", "2026-10-14 14:30:00", "2026-10-14 14:31:00", data="book")   # the Level 2 book, a minute of it
 path = client.export("cme", "ESZ6", "tick", "2026-10-13 14:30:00", "2026-10-13 14:31:00", data="orders")    # Level 3 orders, a minute of them
-path = client.macro_export("observation", "US.core_inflation_rate", "1957-02-01", "2026-07-01", format="csv")
+path = client.macro_export("observation", "US.core_inflation_rate", "2026-01-01", "2026-07-01", format="csv")
 path = client.reference_export("company_profiles", "AAPL", format="csv")
 
 df = client.history("AAPL", timeframe="1d", start="2020-01-01", end="2026-10-01")   # a DataFrame with the frames extra
